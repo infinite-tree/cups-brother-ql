@@ -1,0 +1,56 @@
+name: Build the Debian package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build and test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cups cups-client poppler-utils python3-pip python3-pil python3-usb python3-attr
+
+      - name: Unit tests
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -e ".[test]"
+          .venv/bin/pytest -q
+
+      - name: Build the package
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
+          packaging/build-deb.sh
+
+      - name: Install it and print a test label through CUPS
+        run: |
+          sudo apt-get install -y ./dist/cups-brother-ql_*_all.deb
+          sudo cups-brother-ql add-printer --model QL-1100 --uri brotherql:file:/tmp/job.bin --queue QLTEST
+          cups-brother-ql test-label 102x152 /tmp/test-label.pdf
+          lp -d QLTEST -n 2 /tmp/test-label.pdf
+          for i in $(seq 30); do [ -s /tmp/job.bin ] && break; sleep 1; done
+          lpstat -W completed -o QLTEST
+          sudo python3 -c "d = open('/tmp/job.bin', 'rb').read(); n = d.count(b'\x1b\x69\x7a'); print(n, 'labels'); assert n == 2"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cups-brother-ql-deb
+          path: dist/*.deb
+
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.deb --clobber

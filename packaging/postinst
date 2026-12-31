@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+  udevadm control --reload-rules 2>/dev/null || true
+  udevadm trigger --subsystem-match=usb --attr-match=idVendor=04f9 2>/dev/null || true
+  systemctl restart cups 2>/dev/null || service cups restart 2>/dev/null || true
+fi
+exit 0

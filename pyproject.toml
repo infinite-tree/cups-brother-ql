@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cups-brother-ql"
+dynamic = ["version"]
+description = "A CUPS driver for Brother QL label printers, built on brother_ql"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = ["brother-ql-next>=0.12.0", "pillow", "pyusb"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+cups-brother-ql = "cups_brother_ql.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/infinite-tree/cups-brother-ql"
+
+[tool.setuptools]
+packages = ["cups_brother_ql"]
+
+[tool.setuptools.dynamic]
+version = { attr = "cups_brother_ql.__version__" }
