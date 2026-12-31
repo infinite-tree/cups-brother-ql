@@ -1,0 +1,2 @@
+# Brother label printers: let CUPS (the lp group) print to them with brother_ql.
+SUBSYSTEM=="usb", ATTR{idVendor}=="04f9", MODE="0664", GROUP="lp"
